@@ -7,6 +7,16 @@ function tierPrice(tier: 'basic' | 'pro' | 'enterprise') {
   return found?.monthlyPrice ?? 0;
 }
 
+type ActiveSubscription = {
+  tier: 'basic' | 'pro' | 'enterprise';
+};
+
+export type MemberSubscription = {
+  tier: 'basic' | 'pro' | 'enterprise';
+  status: 'active' | 'canceled' | 'past_due' | 'incomplete';
+  current_period_end: string | null;
+} | null;
+
 export async function getAdminMetrics() {
   const admin = createSupabaseAdminClient();
 
@@ -26,8 +36,9 @@ export async function getAdminMetrics() {
     admin.from('subscriptions').select('tier').eq('status', 'active')
   ]);
 
-  const monthlyRevenue = (activeSubscriptions ?? []).reduce(
-    (total, subscription) => total + tierPrice(subscription.tier),
+  const active = (activeSubscriptions ?? []) as ActiveSubscription[];
+  const monthlyRevenue = active.reduce(
+    (total: number, subscription: ActiveSubscription) => total + tierPrice(subscription.tier),
     0
   );
 
@@ -38,7 +49,7 @@ export async function getAdminMetrics() {
     tutorialsCount: tutorialsCount ?? 0,
     pendingTutorialsCount: pendingTutorialsCount ?? 0,
     monthlyRevenue,
-    activeSubscriptionsCount: activeSubscriptions?.length ?? 0
+    activeSubscriptionsCount: active.length
   };
 }
 
@@ -75,8 +86,10 @@ export async function getMemberMetrics(userId: string) {
       .maybeSingle()
   ]);
 
+  const typedSubscription = (subscription ?? null) as MemberSubscription;
+
   return {
     downloadsCount: downloadsCount ?? 0,
-    subscription
+    subscription: typedSubscription
   };
 }

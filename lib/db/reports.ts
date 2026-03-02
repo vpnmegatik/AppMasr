@@ -1,5 +1,17 @@
 import {createSupabaseAdminClient} from '@/lib/supabase/admin';
 
+type ReportRecord = {
+  id: string;
+  payload: Record<string, unknown>;
+  created_at: string;
+};
+
+type RawReportRecord = {
+  id: string;
+  payload: unknown;
+  created_at: string;
+};
+
 export async function listOpenReports(limit = 50) {
   const admin = createSupabaseAdminClient();
 
@@ -12,10 +24,25 @@ export async function listOpenReports(limit = 50) {
 
   if (error) throw error;
 
-  return (data ?? []).filter((report) => {
-    const payload = report.payload as {status?: string};
-    return payload?.status !== 'resolved';
-  });
+  const records = (data ?? []) as RawReportRecord[];
+
+  return records.reduce((acc: ReportRecord[], report: RawReportRecord) => {
+    const payload =
+      report.payload && typeof report.payload === 'object' && !Array.isArray(report.payload)
+        ? (report.payload as Record<string, unknown>)
+        : {};
+    const status = typeof payload.status === 'string' ? payload.status : undefined;
+
+    if (status !== 'resolved') {
+      acc.push({
+        id: report.id,
+        payload,
+        created_at: report.created_at
+      });
+    }
+
+    return acc;
+  }, [] as ReportRecord[]);
 }
 
 export async function resolveReport(reportId: string) {
@@ -31,8 +58,14 @@ export async function resolveReport(reportId: string) {
   if (fetchError) throw fetchError;
   if (!current) return;
 
+  const payloadValue = (current as {payload: unknown}).payload;
+  const currentPayload =
+    payloadValue && typeof payloadValue === 'object' && !Array.isArray(payloadValue)
+      ? (payloadValue as Record<string, unknown>)
+      : {};
+
   const payload = {
-    ...(current.payload as Record<string, unknown>),
+    ...currentPayload,
     status: 'resolved',
     resolved_at: new Date().toISOString()
   };

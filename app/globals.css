@@ -15,6 +15,7 @@ body {
   background: #f8fafc;
   color: #0f172a;
   min-height: 100vh;
+  font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
 }
 
 a {

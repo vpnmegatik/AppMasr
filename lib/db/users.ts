@@ -1,6 +1,22 @@
 import {createSupabaseAdminClient} from '@/lib/supabase/admin';
 
-export async function listUsersForAdmin() {
+type RoleRecord = {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  code: 'admin' | 'moderator' | 'member';
+};
+
+type UserRecord = {
+  id: string;
+  full_name: string | null;
+  email: string;
+  locale: 'ar-EG' | 'en';
+  created_at: string;
+  role_id: string;
+};
+
+export async function listUsersForAdmin(): Promise<Array<UserRecord & {role?: RoleRecord}>> {
   const admin = createSupabaseAdminClient();
 
   const {data: users, error} = await admin
@@ -11,8 +27,9 @@ export async function listUsersForAdmin() {
 
   if (error) throw error;
 
-  const roleIds = [...new Set((users ?? []).map((user) => user.role_id))];
-  let roles: {id: string; name_ar: string; name_en: string; code: 'admin' | 'moderator' | 'member'}[] = [];
+  const typedUsers = (users ?? []) as UserRecord[];
+  const roleIds = [...new Set(typedUsers.map((user: UserRecord) => user.role_id))];
+  let roles: RoleRecord[] = [];
   if (roleIds.length > 0) {
     const {data: fetchedRoles, error: rolesError} = await admin
       .from('roles')
@@ -20,11 +37,11 @@ export async function listUsersForAdmin() {
       .in('id', roleIds);
 
     if (rolesError) throw rolesError;
-    roles = fetchedRoles ?? [];
+    roles = (fetchedRoles ?? []) as RoleRecord[];
   }
-  const roleMap = new Map(roles.map((role) => [role.id, role]));
+  const roleMap = new Map(roles.map((role: RoleRecord) => [role.id, role]));
 
-  return (users ?? []).map((user) => ({
+  return typedUsers.map((user: UserRecord) => ({
     ...user,
     role: roleMap.get(user.role_id)
   }));

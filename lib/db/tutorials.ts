@@ -11,21 +11,28 @@ export type LocalizedTutorial = {
   coverImageUrl: string | null;
 };
 
-function mapTutorialLocale(
-  tutorial: {
-    id: string;
-    slug: string;
-    title_ar: string;
-    title_en: string;
-    excerpt_ar: string;
-    excerpt_en: string;
-    body_ar: string;
-    body_en: string;
-    is_premium: boolean;
-    cover_image_url: string | null;
-  },
-  locale: 'ar-EG' | 'en'
-): LocalizedTutorial {
+type TutorialLocalizedSource = {
+  id: string;
+  slug: string;
+  title_ar: string;
+  title_en: string;
+  excerpt_ar: string;
+  excerpt_en: string;
+  body_ar: string;
+  body_en: string;
+  is_premium: boolean;
+  cover_image_url: string | null;
+};
+
+export type PendingTutorial = {
+  id: string;
+  slug: string;
+  title_ar: string;
+  title_en: string;
+  created_at: string;
+};
+
+function mapTutorialLocale(tutorial: TutorialLocalizedSource, locale: 'ar-EG' | 'en'): LocalizedTutorial {
   return {
     id: tutorial.id,
     slug: tutorial.slug,
@@ -37,7 +44,7 @@ function mapTutorialLocale(
   };
 }
 
-export async function listPublishedTutorials(locale: 'ar-EG' | 'en') {
+export async function listPublishedTutorials(locale: 'ar-EG' | 'en'): Promise<LocalizedTutorial[]> {
   const supabase = await createSupabaseServerClient();
 
   const {data, error} = await supabase
@@ -48,7 +55,8 @@ export async function listPublishedTutorials(locale: 'ar-EG' | 'en') {
     .order('published_at', {ascending: false});
 
   if (error) throw error;
-  return (data ?? []).map((tutorial) => mapTutorialLocale(tutorial, locale));
+  const tutorials = (data ?? []) as TutorialLocalizedSource[];
+  return tutorials.map((tutorial: TutorialLocalizedSource) => mapTutorialLocale(tutorial, locale));
 }
 
 export async function getTutorialBySlug(slug: string, locale: 'ar-EG' | 'en') {
@@ -62,12 +70,16 @@ export async function getTutorialBySlug(slug: string, locale: 'ar-EG' | 'en') {
     .maybeSingle();
 
   if (error) throw error;
-  if (!data || data.moderation_status !== 'approved' || !data.published_at) return null;
+  const tutorial = data as (TutorialLocalizedSource & {
+    moderation_status: 'pending' | 'approved' | 'rejected';
+    published_at: string | null;
+  }) | null;
+  if (!tutorial || tutorial.moderation_status !== 'approved' || !tutorial.published_at) return null;
 
-  return mapTutorialLocale(data, locale);
+  return mapTutorialLocale(tutorial, locale);
 }
 
-export async function listPendingTutorials() {
+export async function listPendingTutorials(): Promise<PendingTutorial[]> {
   const admin = createSupabaseAdminClient();
 
   const {data, error} = await admin
@@ -77,7 +89,7 @@ export async function listPendingTutorials() {
     .order('created_at', {ascending: true});
 
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as PendingTutorial[];
 }
 
 export async function approveOrRejectTutorial(id: string, status: 'approved' | 'rejected') {

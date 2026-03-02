@@ -15,25 +15,32 @@ export type LocalizedApp = {
   categoryId: string;
 };
 
-function mapAppLocale(
-  app: {
-    id: string;
-    slug: string;
-    name_ar: string;
-    name_en: string;
-    short_description_ar: string;
-    short_description_en: string;
-    full_description_ar: string;
-    full_description_en: string;
-    version: string;
-    is_premium: boolean;
-    is_featured: boolean;
-    file_url: string;
-    cover_image_url: string | null;
-    category_id: string;
-  },
-  locale: 'ar-EG' | 'en'
-): LocalizedApp {
+type AppLocalizedSource = {
+  id: string;
+  slug: string;
+  name_ar: string;
+  name_en: string;
+  short_description_ar: string;
+  short_description_en: string;
+  full_description_ar: string;
+  full_description_en: string;
+  version: string;
+  is_premium: boolean;
+  is_featured: boolean;
+  file_url: string;
+  cover_image_url: string | null;
+  category_id: string;
+};
+
+export type PendingApp = {
+  id: string;
+  slug: string;
+  name_ar: string;
+  name_en: string;
+  created_at: string;
+};
+
+function mapAppLocale(app: AppLocalizedSource, locale: 'ar-EG' | 'en'): LocalizedApp {
   return {
     id: app.id,
     slug: app.slug,
@@ -49,7 +56,7 @@ function mapAppLocale(
   };
 }
 
-export async function listFeaturedApps(locale: 'ar-EG' | 'en') {
+export async function listFeaturedApps(locale: 'ar-EG' | 'en'): Promise<LocalizedApp[]> {
   const supabase = await createSupabaseServerClient();
   const {data, error} = await supabase
     .from('apps')
@@ -63,10 +70,11 @@ export async function listFeaturedApps(locale: 'ar-EG' | 'en') {
     .limit(6);
 
   if (error) throw error;
-  return (data ?? []).map((app) => mapAppLocale(app, locale));
+  const apps = (data ?? []) as AppLocalizedSource[];
+  return apps.map((app: AppLocalizedSource) => mapAppLocale(app, locale));
 }
 
-export async function listApprovedApps(locale: 'ar-EG' | 'en') {
+export async function listApprovedApps(locale: 'ar-EG' | 'en'): Promise<LocalizedApp[]> {
   const supabase = await createSupabaseServerClient();
 
   const {data, error} = await supabase
@@ -80,7 +88,8 @@ export async function listApprovedApps(locale: 'ar-EG' | 'en') {
 
   if (error) throw error;
 
-  return (data ?? []).map((app) => mapAppLocale(app, locale));
+  const apps = (data ?? []) as AppLocalizedSource[];
+  return apps.map((app: AppLocalizedSource) => mapAppLocale(app, locale));
 }
 
 export async function getAppBySlug(slug: string, locale: 'ar-EG' | 'en') {
@@ -95,12 +104,13 @@ export async function getAppBySlug(slug: string, locale: 'ar-EG' | 'en') {
     .maybeSingle();
 
   if (error) throw error;
-  if (!data || data.moderation_status !== 'approved' || !data.published_at) return null;
+  const app = data as (AppLocalizedSource & {moderation_status: 'pending' | 'approved' | 'rejected'; published_at: string | null}) | null;
+  if (!app || app.moderation_status !== 'approved' || !app.published_at) return null;
 
-  return mapAppLocale(data, locale);
+  return mapAppLocale(app, locale);
 }
 
-export async function listPendingApps() {
+export async function listPendingApps(): Promise<PendingApp[]> {
   const admin = createSupabaseAdminClient();
 
   const {data, error} = await admin
@@ -110,7 +120,7 @@ export async function listPendingApps() {
     .order('created_at', {ascending: true});
 
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as PendingApp[];
 }
 
 export async function approveOrRejectApp(id: string, status: 'approved' | 'rejected') {

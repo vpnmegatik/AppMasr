@@ -19,6 +19,7 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['roles']['Insert']>;
+        Relationships: [];
       };
       users: {
         Row: {
@@ -42,6 +43,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['users']['Insert']>;
+        Relationships: [];
       };
       categories: {
         Row: {
@@ -59,6 +61,7 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['categories']['Insert']>;
+        Relationships: [];
       };
       apps: {
         Row: {
@@ -108,6 +111,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['apps']['Insert']>;
+        Relationships: [];
       };
       tutorials: {
         Row: {
@@ -147,6 +151,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['tutorials']['Insert']>;
+        Relationships: [];
       };
       downloads: {
         Row: {
@@ -166,6 +171,7 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['downloads']['Insert']>;
+        Relationships: [];
       };
       subscriptions: {
         Row: {
@@ -193,6 +199,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['subscriptions']['Insert']>;
+        Relationships: [];
       };
       ads: {
         Row: {
@@ -222,6 +229,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['ads']['Insert']>;
+        Relationships: [];
       };
       analytics: {
         Row: {
@@ -239,6 +247,7 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['analytics']['Insert']>;
+        Relationships: [];
       };
     };
     Views: {
@@ -270,3 +279,4 @@ export type Database = {
     };
   };
 };
+

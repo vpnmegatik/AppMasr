@@ -1,15 +1,15 @@
+import 'server-only';
 import {createClient} from '@supabase/supabase-js';
-import type {Database} from '@/lib/types/supabase';
-import {getPublicEnv, getServerEnv} from '@/lib/utils/env';
+import {getRequiredSupabasePublicEnv, getServerEnv} from '@/lib/utils/env';
 
-let adminClient: ReturnType<typeof createClient<Database>> | null = null;
+let adminClient: any = null;
 
 export function createSupabaseAdminClient() {
   if (adminClient) {
     return adminClient;
   }
 
-  const {supabaseUrl} = getPublicEnv();
+  const {supabaseUrl} = getRequiredSupabasePublicEnv();
   const {supabaseServiceRoleKey} = getServerEnv();
 
   if (!supabaseUrl) {
@@ -20,12 +20,12 @@ export function createSupabaseAdminClient() {
     throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for admin operations.');
   }
 
-  adminClient = createClient<Database>(supabaseUrl, supabaseServiceRoleKey, {
+  adminClient = createClient(supabaseUrl, supabaseServiceRoleKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false
     }
-  });
+  }) as any;
 
   return adminClient;
 }
